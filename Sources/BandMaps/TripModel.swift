@@ -144,7 +144,7 @@ final class TripModel: NSObject, ObservableObject, CLLocationManagerDelegate {
         phase = .navigating
         print("ROUTE \(Int(route.length)) m, \(steps.count) steps")
         #if targetEnvironment(simulator)
-        print("PATH " + steps.flatMap(\.path).map { "\($0.latitude),\($0.longitude)" }.joined(separator: " "))
+        if isDemo { replay(steps.flatMap(\.path)) }
         #endif
         showProgress()
     }
@@ -207,12 +207,39 @@ final class TripModel: NSObject, ObservableObject, CLLocationManagerDelegate {
 
     // MARK: Simulator test
 
+    #if targetEnvironment(simulator)
+    private var isDemo = false
+
+    /// Feeds the route to the app as if you were driving it, 25 m at a time, starting with the way to the road.
+    /// Moving the simulator with `simctl location` had no effect on CI.
+    private func replay(_ path: [Coordinate]) {
+        isDemo = false  // once is enough, even if the trip gets a new route
+        guard let here = lastLocation?.coordinate else { return }
+        let points = [Coordinate(here.latitude, here.longitude)] + path
+        Task {
+            for (a, b) in zip(points, points.dropFirst()) {
+                let count = Int((a.distance(to: b) / 25).rounded(.up))
+                for i in 0..<count {
+                    let t = Double(i + 1) / Double(count)
+                    let place = CLLocationCoordinate2D(latitude: a.latitude + (b.latitude - a.latitude) * t,
+                                                       longitude: a.longitude + (b.longitude - a.longitude) * t)
+                    locationManager(manager, didUpdateLocations: [CLLocation(
+                        coordinate: place, altitude: 0, horizontalAccuracy: 5, verticalAccuracy: 5,
+                        course: -1, speed: 14, timestamp: Date())])
+                    try? await Task.sleep(nanoseconds: 300_000_000)
+                }
+            }
+        }
+    }
+    #endif
+
     /// `-demoTo lat,lon` starts a trip without touching the screen. Used by CI.
     func startFromLaunchArguments() async {
         #if targetEnvironment(simulator)
         let parts = (UserDefaults.standard.string(forKey: "demoTo") ?? "").split(separator: ",").compactMap { Double($0) }
         if parts.count == 2 {
             mode = .driving
+            isDemo = true
             let item = MKMapItem(placemark: MKPlacemark(coordinate: .init(latitude: parts[0], longitude: parts[1])))
             item.name = "Demo destination"
             print("DEMO starting")

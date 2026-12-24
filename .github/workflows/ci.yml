@@ -28,7 +28,7 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd -quiet build
       - run: bash ci/simulate.sh /tmp/dd/Build/Products/Debug-iphonesimulator/BandMaps.app /tmp/out
       - if: always()
-        run: grep -v ^PATH /tmp/out/app.log
+        run: cat /tmp/out/app.log
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: simulator, path: /tmp/out }
