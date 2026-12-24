@@ -1,0 +1,10 @@
+.DS_Store
+/.build
+/xtool
+/*.xcodeproj
+DerivedData/
+__pycache__/
+# Band secrets: never commit these
+*.key
+gatt-dump.json
+/ci/*.xcodeproj

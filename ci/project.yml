@@ -1,0 +1,24 @@
+# CI only: wraps the same sources in an Xcode project, to run them in the simulator.
+name: BandMaps
+options:
+  bundleIdPrefix: com.hery21
+  deploymentTarget: { iOS: "16.0" }
+settings:
+  SWIFT_VERSION: "5.0"
+  CODE_SIGNING_ALLOWED: "NO"
+targets:
+  NavCore:
+    type: framework
+    platform: iOS
+    sources: [../Sources/NavCore]
+    settings: { GENERATE_INFOPLIST_FILE: "YES" }
+  BandMaps:
+    type: application
+    platform: iOS
+    sources: [../Sources/BandMaps]
+    dependencies: [{ target: NavCore }]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.hery21.bandmaps
+      GENERATE_INFOPLIST_FILE: "YES"
+      INFOPLIST_FILE: ../Support/Info.plist
+      INFOPLIST_KEY_UILaunchScreen_Generation: "YES"

@@ -1,0 +1,35 @@
+name: CI
+on: push
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    container: swift:6.1
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+  alerts:
+    strategy:
+      matrix: { os: [ubuntu-latest, windows-latest] }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -s claude-alerts
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp ci/route-probe.swift /tmp/main.swift && swiftc /tmp/main.swift -o /tmp/probe && /tmp/probe
+      - run: brew install xcodegen
+      - run: |
+          xcodegen --spec ci/project.yml
+          xcodebuild -project ci/BandMaps.xcodeproj -scheme BandMaps -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd -quiet build
+      - run: bash ci/simulate.sh /tmp/dd/Build/Products/Debug-iphonesimulator/BandMaps.app /tmp/out
+      - if: always()
+        run: grep -v ^PATH /tmp/out/app.log | tail -200
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: simulator, path: /tmp/out }
