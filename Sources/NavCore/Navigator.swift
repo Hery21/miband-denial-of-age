@@ -37,12 +37,15 @@ public struct Navigator: Sendable {
     private var progress = 0.0
     private var furthest = 0.0
     private var strayingSince: Date?
+    /// Until you first reach the route: the closest you have come to it.
+    private var approach: Double? = .infinity
     private var alerted: [Int: Stage] = [:]
 
     private enum Stage: Int { case early = 1, close = 2 }
 
     static let worstUsableAccuracy = 65.0
     static let strayDistance = 40.0
+    static let approachSlack = 80.0
     static let backtrackDistance = 60.0
     static let strayTime: TimeInterval = 5
     static let arrivalDistance = 25.0
@@ -65,6 +68,18 @@ public struct Navigator: Sendable {
         if found == nil || found!.offset > allowed { found = route.path.match(fix.coordinate) }
         guard let match = found else { return nil }
 
+        if let closest = approach {
+            if match.offset <= allowed {
+                approach = nil
+            } else {
+                // Routes start on a road, which can be far from a park or a mall. Allow time to get there.
+                approach = min(closest, match.offset)
+                if match.offset <= approach! + Self.approachSlack {
+                    strayingSince = nil
+                    return nil
+                }
+            }
+        }
         if match.offset > allowed || match.progress < furthest - Self.backtrackDistance {
             let since = strayingSince ?? fix.time
             strayingSince = since

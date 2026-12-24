@@ -72,6 +72,19 @@ final class NavigatorTests: XCTestCase {
         XCTAssertNil(nav.update(fix(at(90, 100), t: 20)))
     }
 
+    func testHeadingToARouteThatStartsFarAwayIsNotOffRoute() {
+        var nav = Navigator(route: corner, mode: .walking)
+        let approach = stride(from: -300.0, through: 0, by: 5).map { at($0, 0) }
+        XCTAssertEqual(travel(&nav, approach), [])
+        XCTAssertEqual(nav.remaining, 1000, accuracy: 5)
+    }
+
+    func testWalkingAwayBeforeReachingTheRouteIsOffRoute() {
+        var nav = Navigator(route: corner, mode: .walking)
+        let away = stride(from: -300.0, through: -450, by: -5).map { at($0, 0) }
+        XCTAssertEqual(travel(&nav, away), [.offRoute])
+    }
+
     func testOneGpsJumpIsNotOffRoute() {
         var nav = Navigator(route: corner, mode: .walking)
         XCTAssertNil(nav.update(fix(at(0, 100), t: 0)))

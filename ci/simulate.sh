@@ -17,9 +17,18 @@ wait_for() {  # text, seconds
   echo "Timed out waiting for: $1"; return 1
 }
 wait_for '^PATH' 90
-# Drive the exact route the app was given, at 25 m/s.
-grep -m1 '^PATH' "$out/app.log" | tr -d '\r' | cut -d' ' -f2- | tr ' ' '\n' | uniq |
-  xcrun simctl location "$phone" start --speed=25 --interval=1 -
+# Drive the exact route the app was given, about 25 m at a time, starting with the way to the road.
+# (`simctl location start` accepts a route but never moved the phone here.)
+grep -m1 '^PATH' "$out/app.log" | tr -d '\r' | python3 -c '
+import math, sys
+points = [(37.3349, -122.0090)] + [tuple(map(float, p.split(","))) for p in sys.stdin.read().split()[1:]]
+for a, b in zip(points, points[1:]):
+    metres = math.hypot(b[0] - a[0], (b[1] - a[1]) * math.cos(math.radians(a[0]))) * 111_195
+    n = math.ceil(metres / 25)
+    for i in range(1, n + 1):
+        print(f"{a[0] + (b[0] - a[0]) * i / n:.6f},{a[1] + (b[1] - a[1]) * i / n:.6f}")
+' >"$out/drive.txt"
+while read -r place; do xcrun simctl location "$phone" set "$place" </dev/null >/dev/null; sleep 0.5; done <"$out/drive.txt" &
 sleep 30
 xcrun simctl io "$phone" screenshot "$out/driving.png"
 # A small copy in the log, for when the artifact can't be downloaded.
