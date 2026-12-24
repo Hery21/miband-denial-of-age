@@ -21,7 +21,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - run: cp ci/route-probe.swift /tmp/main.swift && swiftc /tmp/main.swift -o /tmp/probe && /tmp/probe
       - run: brew install xcodegen
       - run: |
           xcodegen --spec ci/project.yml
@@ -29,7 +28,7 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd -quiet build
       - run: bash ci/simulate.sh /tmp/dd/Build/Products/Debug-iphonesimulator/BandMaps.app /tmp/out
       - if: always()
-        run: grep -v ^PATH /tmp/out/app.log | tail -200
+        run: grep -v ^PATH /tmp/out/app.log
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: simulator, path: /tmp/out }

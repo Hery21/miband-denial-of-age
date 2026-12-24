@@ -22,6 +22,10 @@ grep -m1 '^PATH' "$out/app.log" | tr -d '\r' | cut -d' ' -f2- | tr ' ' '\n' | un
   xcrun simctl location "$phone" start --speed=25 --interval=1 -
 sleep 30
 xcrun simctl io "$phone" screenshot "$out/driving.png"
-wait_for 'BAND \[Arrived\]' 400
-grep -q 'BAND \[In ' "$out/app.log"
+# A small copy in the log, for when the artifact can't be downloaded.
+sips -Z 700 -s format jpeg -s formatOptions 50 "$out/driving.png" --out "$out/small.jpg" >/dev/null
+echo "SCREENSHOT $(base64 -i "$out/small.jpg" | tr -d '\n')"
+wait_for 'BAND \[Arrived\]' 150
+# One early and one close alert for the only turn, a bit over 1 km in.
+[ "$(grep -c 'BAND \[In .*Stevens Creek' "$out/app.log")" = 2 ]
 if grep -q 'BAND \[Off route\]' "$out/app.log"; then echo "Went off route on the exact route"; exit 1; fi

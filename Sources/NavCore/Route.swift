@@ -1,4 +1,5 @@
-/// One route step: an instruction, then the path to follow after doing it.
+/// One route step as MapKit gives it: a path, then the instruction to follow at the *end* of that path.
+/// For example, "Turn right onto Stevens Creek Blvd" comes with the 1 km that leads up to the turn.
 public struct Step: Sendable {
     public var instruction: String
     public var path: [Coordinate]
@@ -23,20 +24,20 @@ public struct Route: Sendable {
 
     public init(steps: [Step]) {
         var points: [Coordinate] = []
-        var starts: [(instruction: String, index: Int)] = []
+        var ends: [(instruction: String, index: Int)] = []
         for step in steps where !step.path.isEmpty {
             // Steps share their joining point; keep it once.
             let joins = points.last == step.path.first
-            starts.append((step.instruction, joins ? points.count - 1 : points.count))
             points += joins ? Array(step.path.dropFirst()) : step.path
+            ends.append((step.instruction, points.count - 1))
         }
         let path = Path(points)
         self.path = path
-        maneuvers = starts.compactMap { start in
-            let position = path.cumulative[start.index]
-            // Nothing to announce at the very start; arrival has its own alert.
-            guard !start.instruction.isEmpty, position > 1, position < path.length - 1 else { return nil }
-            return Maneuver(instruction: start.instruction, position: position)
+        maneuvers = ends.compactMap { end in
+            let position = path.cumulative[end.index]
+            // Nothing to announce at the very start ("Proceed to the route"); arrival has its own alert.
+            guard !end.instruction.isEmpty, position > 1, position < path.length - 1 else { return nil }
+            return Maneuver(instruction: end.instruction, position: position)
         }
     }
 }

@@ -11,8 +11,10 @@ final class NavigatorTests: XCTestCase {
     /// 500 m north, right turn, 500 m east.
     var corner: Route {
         Route(steps: [
-            Step(instruction: "Start", path: [at(0, 0), at(0, 500)]),
-            Step(instruction: "Turn right", path: [at(0, 500), at(500, 500)]),
+            // MapKit starts with an empty one-point step.
+            Step(instruction: "", path: [at(0, 0)]),
+            Step(instruction: "Turn right", path: [at(0, 0), at(0, 500)]),
+            Step(instruction: "Arrive at the destination", path: [at(0, 500), at(500, 500)]),
         ])
     }
 
@@ -96,9 +98,9 @@ final class NavigatorTests: XCTestCase {
 
     func testRouteThatPassesItsStartDoesNotSkipToTheEnd() {
         let loop = Route(steps: [
-            Step(instruction: "Start", path: [at(0, 0), at(0, 400)]),
-            Step(instruction: "Right", path: [at(0, 400), at(400, 400)]),
-            Step(instruction: "Right again", path: [at(400, 400), at(400, 0)]),
+            Step(instruction: "Right", path: [at(0, 0), at(0, 400)]),
+            Step(instruction: "Right again", path: [at(0, 400), at(400, 400)]),
+            Step(instruction: "Right once more", path: [at(400, 400), at(400, 0)]),
             Step(instruction: "Home", path: [at(400, 0), at(0, 0)]),
         ])
         var nav = Navigator(route: loop, mode: .walking)

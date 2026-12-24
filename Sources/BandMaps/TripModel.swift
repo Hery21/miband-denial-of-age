@@ -169,6 +169,10 @@ final class TripModel: NSObject, ObservableObject, CLLocationManagerDelegate {
             coordinate: Coordinate(location.coordinate.latitude, location.coordinate.longitude),
             accuracy: location.horizontalAccuracy, speed: location.speed, time: location.timestamp)
         let guidance = navigator?.update(fix)
+        #if targetEnvironment(simulator)
+        print("FIX \(fix.coordinate.latitude),\(fix.coordinate.longitude) accuracy \(fix.accuracy) speed \(fix.speed)",
+              "left \(Int(navigator?.remaining ?? -1)) m")
+        #endif
         showProgress()
         guard let guidance else { return }
         notifier.send(BandText(guidance, destination: destinationName))
