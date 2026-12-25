@@ -61,7 +61,8 @@ class RemoteTest(unittest.TestCase):
 
     def test_from_login_to_locking(self):
         screens, done = self.serve([0xE0, 3, 3, 0])
-        self.assertEqual(screens, [("Media", "1/5"), ("Slides", "2/5"), ("Lock", "3/5"), ("Lock", "Done")])
+        self.assertEqual(screens, [("Media", "1/5, next: Slides"), ("Slides", "2/5, next: Lock"),
+                                   ("Lock", "3/5, next: Mute"), ("Lock", "Done")])
         self.assertEqual(done, [("system", "lock")])
 
     def test_wrong_key_is_refused(self):
@@ -89,7 +90,7 @@ class MenuTest(unittest.TestCase):
     def test_submenu_confirmation_and_way_back(self):
         menu = Menu(DEFAULT)
         self.press(menu, "previous", "play")
-        self.assertEqual(menu.screen(), ("Sleep", "1/3"))
+        self.assertEqual(menu.screen(), ("Sleep", "1/3, next: Restart"))
         self.assertEqual(self.press(menu, "play"), [])
         self.assertEqual(menu.screen(), ("Sleep?", "Play: yes"))
         self.press(menu, "next")  # No.
@@ -98,7 +99,7 @@ class MenuTest(unittest.TestCase):
         self.press(menu, "previous")
         self.assertEqual(menu.screen()[0], "< Back")
         self.press(menu, "previous")
-        self.assertEqual(menu.screen()[0], "Shut down")
+        self.assertEqual(menu.screen(), ("Shut down", "3/3, next: < Back"))
         self.press(menu, "next", "play")
         self.assertEqual(menu.screen()[0], "Power")
 

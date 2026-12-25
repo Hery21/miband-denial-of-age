@@ -6,7 +6,7 @@ Control Ubuntu or Windows 10 from the band's music screen, over Bluetooth.
 
 | Button on the band | Does |
 |---|---|
-| Previous, next | Move through the menu |
+| Previous, next | Move through the menu, one item at a time. The second line says what comes next |
 | Play | Choose |
 | Volume | Always changes the computer's volume |
 
@@ -16,6 +16,8 @@ Control Ubuntu or Windows 10 from the band's music screen, over Bluetooth.
 | Slides | Previous and next slide. Play goes back to the menu |
 | Lock, Mute | At once |
 | Power | Sleep, Restart, Shut down. Each asks first: play means yes |
+
+The band's music screen takes text only: no pictures, and no list to swipe through.
 
 The band talks to one device at a time. While it is connected to the computer, the iPhone's alerts, Band Maps and Deck do not
 reach it.

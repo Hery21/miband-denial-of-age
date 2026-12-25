@@ -77,7 +77,11 @@ class Menu:
         if self.asking:
             return self.item["name"] + "?", "Play: yes"
         items, index = self.path[-1]
-        return self.item["name"], self.note or f"{index + 1}/{len(items)}"
+        if self.note or len(items) == 1:
+            return self.item["name"], self.note
+        # The band shows one item at a time, so say what "next" leads to.
+        following = items[index + 1]["name"] if index + 1 < len(items) else "< Back" if len(self.path) > 1 else items[0]["name"]
+        return self.item["name"], f"{index + 1}/{len(items)}, next: {following}"
 
     def press(self, button):
         """Returns what to do now, as (kind, value), or None."""
