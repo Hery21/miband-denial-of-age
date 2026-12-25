@@ -16,6 +16,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python -m unittest discover -s claude-alerts
+  remote:
+    strategy:
+      matrix: { os: [ubuntu-latest, windows-latest] }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install -r pc-remote/requirements.txt
+      - run: python -m unittest discover -s pc-remote
+      - if: runner.os == 'Linux'
+        run: sudo modprobe uinput && sudo "$(which python)" pc-remote/real_keys_check.py
+      - if: runner.os == 'Windows'
+        run: python pc-remote/real_keys_check.py
   ios:
     runs-on: macos-15-intel  # the arm64 runners were out of capacity
     timeout-minutes: 30

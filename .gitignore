@@ -4,6 +4,7 @@
 /*.xcodeproj
 DerivedData/
 __pycache__/
+.venv/
 # Band secrets: never commit these
 *.key
 gatt-dump.json
