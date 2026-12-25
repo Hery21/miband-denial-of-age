@@ -1,2 +1,5 @@
 bleak>=1.0
 cryptography
+segno
+winrt-Windows.Media.Control; sys_platform == "win32"
+winrt-Windows.Storage.Streams; sys_platform == "win32"

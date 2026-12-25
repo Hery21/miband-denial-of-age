@@ -6,7 +6,7 @@ is its small screen, buzzer and remote.
 - **Band Maps**: an iPhone app that buzzes your wrist before each turn, such as "In 200 m / Turn left onto Jl. Sudirman".
 - **Claude alerts**: a buzz when Claude Code needs an answer or finishes a long task, with
   suggested replies to tap on the iPhone.
-- **PC remote**: control Ubuntu or Windows 10 from the band. See [pc-remote](pc-remote/README.md).
+- **PC remote**: control Ubuntu or Windows 10 from the iPhone, with album covers, or from the band. See [pc-remote](pc-remote/README.md).
 
 ## First, check the band
 

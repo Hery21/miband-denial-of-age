@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1d4650">
+<title>PC remote</title>
+<style>
+:root { --hue: 191; --sat: 47%; --body: hsl(var(--hue) var(--sat) 21%); --key: hsl(var(--hue) var(--sat) 31%); --down: hsl(var(--hue) var(--sat) 42%);
+  --deck: hsl(var(--hue) var(--sat) 14%); --ink: #f4f7f5; --soft: hsl(var(--hue) 30% 80%); --stop: #ffb9a3; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--body); color: var(--ink); font: 500 17px/1.35 ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
+  transition: background-color .6s; padding-bottom: calc(212px + env(safe-area-inset-bottom)); }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+
+.sleeve { position: relative; width: 100%; height: min(100vw, 48vh); background: var(--deck); overflow: hidden; }
+.sleeve img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.disc { position: absolute; inset: 0; margin: auto; height: 78%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, var(--body) 0 4%, var(--down) 4.5% 17%, transparent 17.5%), repeating-radial-gradient(circle, hsl(var(--hue) 40% 9%) 0 3px, hsl(var(--hue) 35% 12%) 3px 5px); }
+.song { padding: 18px 20px 22px; }
+h1 { margin: 0; font-size: 28px; line-height: 1.15; font-weight: 700; overflow-wrap: anywhere; }
+.song p { margin: 5px 0 0; color: var(--soft); }
+
+.row { display: flex; align-items: center; width: 100%; min-height: 60px; padding: 0 20px; text-align: left; font-size: 20px; font-weight: 600; }
+button.row:active { background: var(--key); }
+.row .done { margin-left: auto; font-size: 16px; font-weight: 500; color: var(--soft); }
+.pair { margin-left: auto; display: flex; gap: 6px; }
+.pair button { min-width: 68px; height: 48px; background: var(--key); }
+.pair button:first-child { border-radius: 24px 8px 8px 24px; }
+.pair button:last-child { border-radius: 8px 24px 24px 8px; }
+.pair button:only-child { border-radius: 24px; }
+.pair button:active, .deck button:active { background: var(--down); }
+details > summary { list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary svg { margin-left: auto; transition: transform .2s; }
+details[open] summary svg { transform: rotate(90deg); }
+details > div { background: var(--deck); }
+details .row { padding-left: 36px; }
+details > summary.row { padding-left: 20px; }
+
+.deck { position: fixed; inset: auto 0 0; background: var(--deck); padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); display: grid; gap: 8px;
+  grid-template-columns: repeat(6, 1fr); transition: background-color .6s; }
+.deck button { grid-column: span 2; background: var(--key); display: grid; place-items: center; height: 54px; border-radius: 14px; }
+.deck .big { height: 96px; }
+.deck .big:first-child { border-radius: 48px 14px 14px 14px; }
+.deck .big:nth-child(3) { border-radius: 14px 48px 14px 14px; }
+.deck .play { background: var(--ink); color: var(--deck); }
+.deck .play:active { background: var(--soft); }
+svg { width: 26px; height: 26px; fill: currentColor; }
+.big svg { width: 38px; height: 38px; }
+
+dialog { border: 0; border-radius: 26px; padding: 24px; width: min(88vw, 340px); background: var(--key); color: var(--ink); }
+dialog::backdrop { background: rgb(0 0 0 / .55); }
+dialog p { margin: 0 0 20px; font-size: 22px; font-weight: 700; }
+dialog div { display: grid; gap: 8px; }
+dialog button { height: 54px; border-radius: 27px; font-weight: 600; background: var(--deck); }
+dialog .yes { background: var(--stop); color: #3a120a; }
+#notice { position: sticky; top: 0; z-index: 1; padding: 14px 20px; background: var(--stop); color: #3a120a; font-weight: 600; padding-top: calc(14px + env(safe-area-inset-top)); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (orientation: landscape) and (min-width: 700px) { .sleeve { position: fixed; width: 45vw; height: 100vh; } main { margin-left: 45vw; } .deck { left: 45vw; } }
+</style>
+</head>
+<body>
+<div id="notice" role="alert" hidden></div>
+<div class="sleeve"><div class="disc" id="disc"></div><img id="cover" alt="" hidden></div>
+<main>
+  <div class="song"><h1 id="title">Connecting</h1><p id="artist"></p></div>
+  <div id="menu"></div>
+</main>
+<div class="deck">
+  <button class="big" data-media="previous" aria-label="Previous track"><svg viewBox="0 0 24 24"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button>
+  <button class="big play" data-media="play" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path id="playicon" d="M7 4l13 8-13 8z"/></svg></button>
+  <button class="big" data-media="next" aria-label="Next track"><svg viewBox="0 0 24 24"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
+  <button data-media="volumedown" aria-label="Volume down"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zM15 11h6v2h-6z"/></svg></button>
+  <button data-media="mute" aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zM15.4 8L14 9.400l2.600 2.600L14 14.600l1.400 1.400 2.600-2.600 2.600 2.600 1.400-1.400-2.600-2.600L22 9.400 20.600 8 18 10.600z"/></svg></button>
+  <button data-media="volumeup" aria-label="Volume up"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zM15 11h2V9h2v2h2v2h-2v2h-2v-2h-2z"/></svg></button>
+</div>
+<dialog id="ask"><p id="question"></p><div><button class="yes" id="yes"></button><button id="no">Cancel</button></div></dialog>
+<script>
+const $ = id => document.getElementById(id);
+if (location.hash.length > 1) localStorage.code = location.hash.slice(1);
+let menuShown = "", coverShown = null, coverLink = null;
+
+async function call(path, body) {
+  const options = { headers: { Authorization: "Bearer " + (localStorage.code || "") } };
+  if (body) Object.assign(options, { method: "POST", body: JSON.stringify(body) });
+  const reply = await fetch(path, options);
+  if (reply.status === 401) throw new Error("This phone has no valid code. Scan the one that phone_remote.py shows.");
+  if (!reply.ok) throw new Error("The computer could not do that.");
+  return reply;
+}
+function notice(text) { $("notice").hidden = !text; $("notice").textContent = text || ""; }
+function explain(error) { notice(error instanceof TypeError ? "The computer does not answer. Is it awake, on the same Wi-Fi, and running phone_remote.py?" : error.message); }
+
+async function send(body, label) {
+  try {
+    const { note } = await (await call("/do", body)).json();
+    notice("");
+    if (label) { label.textContent = note; setTimeout(() => label.textContent = "", 1500); }
+    setTimeout(refresh, 400);
+  } catch (error) { explain(error); }
+}
+function confirmed(name) {
+  $("question").textContent = name + "?";
+  $("yes").textContent = name;
+  $("ask").showModal();
+  return new Promise(resolve => {
+    $("yes").onclick = () => { $("ask").close(); resolve(true); };
+    $("no").onclick = () => $("ask").close();
+    $("ask").onclose = () => resolve(false);
+  });
+}
+function make(tag, className, text) {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.textContent = text || "";
+  return element;
+}
+const words = { previous: "Back", play: "Play", next: "Next" };
+function rows(items, path) {
+  return items.map((item, i) => {
+    const here = [...path, i];
+    if (item.is_media) return "";
+    if (item.kind === "menu") {
+      const group = document.createElement("details"), head = make("summary", "row", item.name), inside = document.createElement("div");
+      head.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7-1.500-1.500L13 12 7.500 6.500z"/></svg>');
+      inside.append(...rows(item.items, here));
+      group.append(head, inside);
+      return group;
+    }
+    if (item.kind === "direct") {
+      const row = make("div", "row", item.name), pair = make("div", "pair");
+      for (const button of item.buttons) {
+        const key = make("button", "", words[button]);
+        key.setAttribute("aria-label", item.name + ": " + words[button]);
+        key.onclick = () => send({ path: here, button });
+        pair.append(key);
+      }
+      row.append(pair);
+      return row;
+    }
+    const row = make("button", "row", item.name), done = make("span", "done");
+    done.setAttribute("role", "status");
+    row.append(done);
+    row.onclick = async () => { if (!item.confirm || await confirmed(item.name)) send({ path: here }, done); };
+    return row;
+  });
+}
+
+/* The page takes on the cover's colour. */
+function tint(image) {
+  let hue = 191, saturation = 47;
+  try {
+    const canvas = document.createElement("canvas"), size = canvas.width = canvas.height = 24, pen = canvas.getContext("2d");
+    pen.drawImage(image, 0, 0, size, size);
+    const dots = pen.getImageData(0, 0, size, size).data;
+    let x = 0, y = 0, weight = 0;
+    for (let i = 0; i < dots.length; i += 4) {
+      const [r, g, b] = [dots[i], dots[i + 1], dots[i + 2]], high = Math.max(r, g, b), spread = high - Math.min(r, g, b);
+      if (!spread) continue;
+      const h = (high === r ? (g - b) / spread : high === g ? 2 + (b - r) / spread : 4 + (r - g) / spread) * Math.PI / 3;
+      x += Math.cos(h) * spread; y += Math.sin(h) * spread; weight += spread;
+    }
+    hue = Math.round((Math.atan2(y, x) * 180 / Math.PI + 360) % 360);
+    saturation = Math.round(Math.min(52, weight / (size * size) * .8));
+  } catch { /* A cover from the internet cannot be read. Keep the page's own colour. */ }
+  setColour(hue, saturation);
+}
+function setColour(hue, saturation) {
+  document.documentElement.style.setProperty("--hue", hue);
+  document.documentElement.style.setProperty("--sat", saturation + "%");
+  document.querySelector("meta[name=theme-color]").content = getComputedStyle(document.body).backgroundColor;
+}
+function noCover() { $("cover").hidden = true; $("disc").hidden = false; setColour(191, 47); }
+async function showCover(song) {
+  const wanted = song.cover_id || song.cover_url || "";
+  if (wanted === coverShown) return;
+  coverShown = wanted;
+  if (!wanted) return noCover();
+  const link = song.cover_id ? URL.createObjectURL(await (await call("/cover")).blob()) : song.cover_url;
+  $("cover").onload = () => { $("cover").hidden = false; $("disc").hidden = true; tint($("cover")); };
+  $("cover").onerror = noCover;
+  $("cover").src = link;
+  if (coverLink) URL.revokeObjectURL(coverLink);
+  coverLink = song.cover_id ? link : null;
+}
+
+let busy = false;
+async function refresh() {
+  if (busy || document.hidden) return;
+  busy = true;
+  try {
+    const { computer, song, menu } = await (await call("/state")).json();
+    notice(song.problem);
+    document.title = computer;
+    $("title").textContent = song.title || "Nothing is playing";
+    $("artist").textContent = song.title ? [song.artist, song.album].filter(Boolean).join(", ") : "Start some music on " + computer + ".";
+    $("playicon").setAttribute("d", song.playing ? "M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" : "M7 4l13 8-13 8z");
+    if (JSON.stringify(menu) !== menuShown) { menuShown = JSON.stringify(menu); $("menu").replaceChildren(...rows(menu, []).filter(Boolean)); }
+    await showCover(song);
+  } catch (error) { explain(error); if ($("title").textContent === "Connecting") $("title").textContent = "Not connected"; }
+  busy = false;
+}
+for (const button of document.querySelectorAll("[data-media]")) button.onclick = () => send({ media: button.dataset.media });
+document.addEventListener("visibilitychange", refresh);
+setInterval(refresh, 2000);
+refresh();
+</script>
+</body>
+</html>

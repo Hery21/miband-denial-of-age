@@ -2,6 +2,7 @@
 """Control this computer from the music screen of a Mi Band 5.
 
   band_remote.py try      try the menu here, without the band
+  band_remote.py menu     write the menu to a file, to change it
   band_remote.py setup    save the band's key
   band_remote.py          connect and go
 """
@@ -130,9 +131,13 @@ def setup():
     if not re.fullmatch(r"[0-9a-f]{32}", key):
         sys.exit("A key has 32 characters, 0 to 9 and a to f. Nothing was saved.")
     save_private(CONFIG, json.dumps({"address": address, "key": key}))
+    print("Saved.")
+
+
+def write_menu():
     if not MENU.exists():
-        MENU.write_text(json.dumps(DEFAULT, indent=2), encoding="utf-8")
-    print(f"Saved. To change the menu, edit {MENU}")
+        save_private(MENU, json.dumps(DEFAULT, indent=2))
+    print(f"Edit {MENU}, then start the remote again.")
 
 
 def try_out():
@@ -156,10 +161,12 @@ def try_out():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", nargs="?", choices=["run", "setup", "try"], default="run")
+    parser.add_argument("command", nargs="?", choices=["run", "setup", "menu", "try"], default="run")
     command = parser.parse_args().command
     if command == "setup":
         setup()
+    elif command == "menu":
+        write_menu()
     elif command == "try":
         try_out()
     elif not CONFIG.exists():
